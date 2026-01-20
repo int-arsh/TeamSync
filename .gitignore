@@ -4,3 +4,6 @@ venv
 __pycache__/
 *.pyc
 .env
+alembic/env.py
+alembic
+alembic/env.py

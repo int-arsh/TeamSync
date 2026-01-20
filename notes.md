@@ -146,5 +146,141 @@ def health():
 uv run uvicorn app.main:app --reload
 
 ```
+---
 
+# Till now ...
+
+## TeamSync Backend
+
+Backend for team collaboration platform.
+
+### Tech Stack
+- FastAPI
+- PostgreSQL
+- SQLAlchemy
+- Alembic
+- Docker
+
+### Setup
+1. Create `.env`
+2. Run `docker-compose up -d`
+3. Run `uvicorn app.main:app --reload`
+
+
+---
+# Day 3
+
+## User Model + Security Functions
+
+### User Database Model 
+*app/models/user.py*
+- create users tabke in database
+
+```python
+from sqlalchemy import Boolean, Column, Integer, String, DateTime
+from sqlalchemy.sql import func
+from app.db.session import Base
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, index=True)
+    email = Column(String, unique=True, index=True, nullable=False)
+    hashed_password = Column(String, nullable=False)
+    full_name = Column(String, nullable=True)
+    is_active = Column(Boolean, default=True)
+    is_superuser = Column(Boolean, default=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+    def __repr__(self):
+        return f"<User {self.email}>"
+```
+
+---
+## Database base setup
+
+- import all models in one place so alembic can use
+*app/db/base.py*
+```python
+# Import all models here for Alembic auto-detection
+from app.db.session import Base
+from app.models.user import User
+
+# Future imports
+# from app.models.workspace import Workspace
+# from app.models.project import Project
+# from app.models.task import Task
+```
+
+---
+
+## Configuration
+*app/core/config.py*
+- basic changes from last time
+
+--- 
+
+## security functions
+*app/core/security.py*
+- password hashing and jwt token functions
+```bash
+SIGNUP:
+plain password
+→ bcrypt hash
+→ store hash
+
+LOGIN:
+plain password
+→ verify against hash
+→ create JWT
+
+AUTH REQUEST:
+JWT
+→ verify signature + expiry
+→ extract user id
+```
+
+### 1. Password Functions:
+
+- get_password_hash(): Plain password → Secure hash
+- verify_password(): Login time verification
+
+### 2. JWT Functions:
+
+- create_access_token(): User login → JWT token banao
+- decode_access_token(): Token → User data nikalo
+
+Why bcrypt? Industry standard, slow by design (brute-force attacks hard)
+Why JWT? Stateless authentication - server ko session store nahi karna padta
+
+---
+
+## Database migration
+
+### Create migration 
+```bash
+alembic revision --autogenerate -m "Create users table"
+```
+### Apply migration
+```bash
+alembic upgrade head
+```
+
+### vErify - database
+```bash
+docker exec -it teamsync_postgres psql -U teamsync_user -d teamsync
+```
+```bash
+# show tables
+\dt
+
+# To view the table structure (columns, types):
+\d users
+
+# to view all rows in the users tavble
+SELECT * FROM users;
+
+```
 
